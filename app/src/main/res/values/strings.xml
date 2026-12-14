@@ -8,6 +8,14 @@
     <string name="hold_seconds_int">%1$d s</string>
     <string name="hold_seconds_float">%1$.1f s</string>
     <string name="setting_shade_title">Allow notification shade</string>
+    <string name="shade_a11y_hint">Blocking the shade uses Accessibility (recommended).</string>
+    <string name="shade_a11y_ready">Accessibility is on — shade can be blocked.</string>
+    <string name="enable_accessibility">Enable Accessibility</string>
+    <string name="a11y_required_title">Accessibility needed</string>
+    <string name="a11y_required_body">To block the notification shade, turn on Touch Lock in Accessibility settings. Android does not allow apps to do this without it.</string>
+    <string name="a11y_open_settings">Open settings</string>
+    <string name="a11y_not_now">Not now</string>
+    <string name="accessibility_service_description">Lets Touch Lock dismiss the notification shade while touch is locked, when you turn that option off.</string>
     <string name="setting_tile_title">Quick Settings tile</string>
 
     <string name="add_tile">Add tile</string>

@@ -4,7 +4,7 @@ Android utility that locks the touchscreen so media like YouTube can keep playin
 
 ## Download
 
-**[releases/TouchLock-1.4.2.apk](./releases/TouchLock-1.4.2.apk)**
+**[releases/TouchLock-1.5.0.apk](./releases/TouchLock-1.5.0.apk)**
 
 ## Use
 
@@ -16,7 +16,7 @@ Android utility that locks the touchscreen so media like YouTube can keep playin
 ## Options (on the home screen)
 
 - **Hold to unlock** — default 3 seconds (1–5 s)
-- **Allow notification shade** — default on
+- **Allow notification shade** — default on. Turn it off to block the shade; Touch Lock will ask you to enable its Accessibility service (the supported way on modern Android). Device-owner / kiosk mode is not required.
 - **Add tile** — adds Touch Lock to Quick Settings
 
 ## Build

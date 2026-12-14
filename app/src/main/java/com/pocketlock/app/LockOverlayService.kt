@@ -25,7 +25,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -36,7 +35,6 @@ class LockOverlayService : Service() {
     private lateinit var preferences: AppPreferences
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
-    private var shadeBlockerView: View? = null
     private var unlockHalo: UnlockHaloView? = null
 
     private var holdDurationMs: Long = AppPreferences.DEFAULT_HOLD_SECONDS.toLong() * 1000L
@@ -77,9 +75,12 @@ class LockOverlayService : Service() {
                     removeOverlay()
                     if (!showOverlay()) {
                         isRunning = false
+                        TouchLockAccessibilityService.sync(this)
                         notifyStateChanged()
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
+                    } else {
+                        TouchLockAccessibilityService.sync(this)
                     }
                 }
                 return START_STICKY
@@ -89,6 +90,7 @@ class LockOverlayService : Service() {
                     startAsForeground()
                     if (showOverlay()) {
                         isRunning = true
+                        TouchLockAccessibilityService.sync(this)
                         notifyStateChanged()
                     } else {
                         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -103,6 +105,7 @@ class LockOverlayService : Service() {
     override fun onDestroy() {
         removeOverlay()
         isRunning = false
+        TouchLockAccessibilityService.sync(this)
         notifyStateChanged()
         super.onDestroy()
     }
@@ -179,43 +182,23 @@ class LockOverlayService : Service() {
             unlockHalo = view.findViewById(R.id.unlockHalo)
             view.setOnTouchListener(unlockTouchListener)
 
-            if (allowShade) {
-                // Leave the status-bar strip free so the shade can be pulled.
-                wm.addView(
-                    view,
-                    baseOverlayParams(
-                        width = screen.width(),
-                        height = screen.height() - statusBar,
-                        y = statusBar
-                    )
+            // Touch blocking uses a normal overlay. Shade blocking is handled by the
+            // Accessibility service (overlays cannot reliably stop the shade alone).
+            val params = if (allowShade) {
+                baseOverlayParams(
+                    width = screen.width(),
+                    height = screen.height() - statusBar,
+                    y = statusBar
                 )
             } else {
-                // Cover the entire display, including the status bar region.
-                wm.addView(
-                    view,
-                    baseOverlayParams(
-                        width = screen.width(),
-                        height = screen.height(),
-                        y = 0
-                    ).also { ignoreSystemInsets(it) }
-                )
-                // Extra top interceptor — status-bar swipes often bypass a normal overlay.
-                val blocker = FrameLayout(this).apply {
-                    setBackgroundColor(0x01000000)
-                    setOnTouchListener(unlockTouchListener)
-                }
-                val blockerHeight = statusBar + (72f * resources.displayMetrics.density).toInt()
-                wm.addView(
-                    blocker,
-                    baseOverlayParams(
-                        width = screen.width(),
-                        height = blockerHeight,
-                        y = 0
-                    ).also { ignoreSystemInsets(it) }
-                )
-                shadeBlockerView = blocker
+                baseOverlayParams(
+                    width = screen.width(),
+                    height = screen.height(),
+                    y = 0
+                ).also { ignoreSystemInsets(it) }
             }
 
+            wm.addView(view, params)
             overlayView = view
             true
         } catch (error: Exception) {
@@ -339,6 +322,7 @@ class LockOverlayService : Service() {
         vibrateUnlock()
         removeOverlay()
         isRunning = false
+        TouchLockAccessibilityService.sync(this)
         notifyStateChanged()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -358,15 +342,7 @@ class LockOverlayService : Service() {
                 // Already detached.
             }
         }
-        shadeBlockerView?.let { view ->
-            try {
-                windowManager?.removeView(view)
-            } catch (_: IllegalArgumentException) {
-                // Already detached.
-            }
-        }
         overlayView = null
-        shadeBlockerView = null
         unlockHalo = null
     }
 

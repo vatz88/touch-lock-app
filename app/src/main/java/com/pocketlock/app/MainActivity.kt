@@ -13,10 +13,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pocketlock.app.databinding.ActivityMainBinding
 import java.util.concurrent.Executor
 
@@ -30,15 +32,24 @@ class MainActivity : AppCompatActivity() {
 
     private val overlaySettingsLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            refreshEnableButton()
+            refreshUi()
             if (canDrawOverlays()) {
                 Toast.makeText(this, R.string.permission_granted, Toast.LENGTH_SHORT).show()
             }
         }
 
+    private val accessibilitySettingsLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            refreshUi()
+            TouchLockAccessibilityService.sync(this)
+            if (LockOverlayService.isRunning) {
+                LockOverlayService.reload(this)
+            }
+        }
+
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            refreshEnableButton()
+            refreshUi()
         }
     }
 
@@ -61,27 +72,36 @@ class MainActivity : AppCompatActivity() {
         binding.shadeSwitch.isChecked = preferences.allowNotificationShade
         binding.shadeSwitch.setOnCheckedChangeListener { _, checked ->
             preferences.allowNotificationShade = checked
-            // Re-apply while locked so the toggle takes effect immediately.
             LockOverlayService.reload(this)
+            TouchLockAccessibilityService.sync(this)
+            refreshAccessibilityUi()
+            if (!checked && !AccessibilityHelper.isServiceEnabled(this)) {
+                promptAccessibility()
+            }
         }
 
+        binding.accessibilityButton.setOnClickListener { openAccessibilitySettings() }
         binding.addTileButton.setOnClickListener { requestQuickSettingsTile() }
         binding.enableButton.setOnClickListener { onEnablePressed() }
 
         maybeRequestNotificationPermission()
-        refreshEnableButton()
+        refreshUi()
     }
 
     override fun onStart() {
         super.onStart()
-        val filter = IntentFilter(LockOverlayService.ACTION_STATE_CHANGED)
+        val filter = IntentFilter().apply {
+            addAction(LockOverlayService.ACTION_STATE_CHANGED)
+            addAction(TouchLockAccessibilityService.ACTION_A11Y_CHANGED)
+        }
         ContextCompat.registerReceiver(
             this,
             stateReceiver,
             filter,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
-        refreshEnableButton()
+        refreshUi()
+        TouchLockAccessibilityService.sync(this)
     }
 
     override fun onStop() {
@@ -105,10 +125,35 @@ class MainActivity : AppCompatActivity() {
         if (LockOverlayService.isRunning) {
             LockOverlayService.unlock(this)
         } else {
+            if (!preferences.allowNotificationShade &&
+                !AccessibilityHelper.isServiceEnabled(this)
+            ) {
+                promptAccessibility()
+                return
+            }
             LockOverlayService.start(this)
             binding.root.postDelayed({ moveTaskToBack(true) }, 250L)
         }
-        refreshEnableButton()
+        refreshUi()
+    }
+
+    private fun promptAccessibility() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.a11y_required_title)
+            .setMessage(R.string.a11y_required_body)
+            .setPositiveButton(R.string.a11y_open_settings) { _, _ ->
+                openAccessibilitySettings()
+            }
+            .setNegativeButton(R.string.a11y_not_now, null)
+            .show()
+    }
+
+    private fun openAccessibilitySettings() {
+        try {
+            accessibilitySettingsLauncher.launch(AccessibilityHelper.openServiceSettingsIntent())
+        } catch (_: Exception) {
+            accessibilitySettingsLauncher.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
     }
 
     private fun requestQuickSettingsTile() {
@@ -162,6 +207,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun refreshUi() {
+        refreshEnableButton()
+        refreshAccessibilityUi()
+    }
+
     private fun refreshEnableButton() {
         val locked = LockOverlayService.isRunning
         binding.enableButton.text = if (locked) {
@@ -170,6 +220,16 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.enable)
         }
         binding.enableButton.alpha = if (canDrawOverlays() || locked) 1f else 0.7f
+    }
+
+    private fun refreshAccessibilityUi() {
+        val a11yOn = AccessibilityHelper.isServiceEnabled(this)
+        val shadeAllowed = preferences.allowNotificationShade
+        binding.shadeHint.text = when {
+            a11yOn && !shadeAllowed -> getString(R.string.shade_a11y_ready)
+            else -> getString(R.string.shade_a11y_hint)
+        }
+        binding.accessibilityButton.visibility = if (a11yOn) View.GONE else View.VISIBLE
     }
 
     private fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(this)
