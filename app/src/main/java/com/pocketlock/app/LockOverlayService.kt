@@ -30,10 +30,12 @@ import androidx.core.app.ServiceCompat
 class LockOverlayService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
+    private lateinit var preferences: AppPreferences
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
     private var unlockHalo: UnlockHaloView? = null
 
+    private var holdDurationMs: Long = AppPreferences.DEFAULT_HOLD_SECONDS.toLong() * 1000L
     private var holdStartedAt = 0L
     private var holding = false
     private var lastHapticBucket = -1
@@ -42,15 +44,20 @@ class LockOverlayService : Service() {
         override fun run() {
             if (!holding) return
             val elapsed = SystemClock.uptimeMillis() - holdStartedAt
-            val fraction = (elapsed.toFloat() / UNLOCK_HOLD_MS).coerceIn(0f, 1f)
+            val fraction = (elapsed.toFloat() / holdDurationMs).coerceIn(0f, 1f)
             unlockHalo?.progress = fraction
             maybeHapticTick(fraction)
-            if (elapsed >= UNLOCK_HOLD_MS) {
+            if (elapsed >= holdDurationMs) {
                 unlock()
             } else {
                 handler.postDelayed(this, 16L)
             }
         }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        preferences = AppPreferences(this)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -143,6 +150,9 @@ class LockOverlayService : Service() {
 
     private fun showOverlay(): Boolean {
         return try {
+            holdDurationMs = preferences.holdToUnlockMs.coerceAtLeast(500L)
+            val allowShade = preferences.allowNotificationShade
+
             val inflater = LayoutInflater.from(this)
             val view = inflater.inflate(R.layout.overlay_lock, null)
             unlockHalo = view.findViewById(R.id.unlockHalo)
@@ -154,7 +164,6 @@ class LockOverlayService : Service() {
                         true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        // Keep the halo anchored above the finger as it drifts.
                         if (holding) positionHalo(event.x, event.y)
                         true
                     }
@@ -166,6 +175,7 @@ class LockOverlayService : Service() {
                 }
             }
 
+            val statusBarHeight = if (allowShade) statusBarHeightPx() else 0
             val layoutParams = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -177,6 +187,11 @@ class LockOverlayService : Service() {
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
+                // Leave the status-bar strip free so the shade can be pulled when allowed.
+                y = statusBarHeight
+                if (statusBarHeight > 0) {
+                    height = resources.displayMetrics.heightPixels - statusBarHeight
+                }
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
@@ -190,6 +205,13 @@ class LockOverlayService : Service() {
             Toast.makeText(this, R.string.overlay_failed, Toast.LENGTH_LONG).show()
             removeOverlay()
             false
+        }
+    }
+
+    private fun statusBarHeightPx(): Int {
+        val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (resId > 0) resources.getDimensionPixelSize(resId) else {
+            (24f * resources.displayMetrics.density).toInt()
         }
     }
 
@@ -209,7 +231,6 @@ class LockOverlayService : Service() {
         val halo = unlockHalo ?: return
         val size = halo.layoutParams.width.takeIf { it > 0 }?.toFloat()
             ?: (168f * resources.displayMetrics.density)
-        // Sit above the fingertip so the arc isn't covered by the finger.
         val lift = 56f * resources.displayMetrics.density
         halo.translationX = x - size / 2f
         halo.translationY = y - size / 2f - lift
@@ -286,7 +307,6 @@ class LockOverlayService : Service() {
         const val ACTION_STATE_CHANGED = "com.pocketlock.app.action.STATE_CHANGED"
         private const val CHANNEL_ID = "touch_lock"
         private const val NOTIFICATION_ID = 42
-        private const val UNLOCK_HOLD_MS = 2000L
 
         @Volatile
         var isRunning: Boolean = false

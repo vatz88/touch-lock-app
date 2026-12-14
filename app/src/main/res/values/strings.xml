@@ -1,32 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Touch Lock</string>
-    <string name="tagline">Keep media playing. Block pocket taps.</string>
-    <string name="how_it_works_title">How it works</string>
-    <string name="how_it_works_body">Start YouTube, Spotify, or any app you want to keep open. Then lock from the app or the Quick Settings tile (same panel as Airplane mode / Hotspot). Touch Lock sits invisibly on top so fabric or keys can\'t pause, skip, or open something else — and keeps the screen awake while locked.</string>
-    <string name="unlock_hint_title">Unlock anytime</string>
-    <string name="unlock_hint_body">Hold anywhere on the screen for about 2 seconds (a halo fills above your finger), tap the Quick Settings tile again, or tap Unlock in the notification.</string>
-    <string name="tile_section_title">Quick Settings tile</string>
-    <string name="tile_section_body">Add Touch Lock next to Airplane mode and Hotspot. One tap locks touch; tap again to unlock.</string>
-    <string name="add_tile">Add tile to Quick Settings</string>
-    <string name="tile_added">Tile added — pull down the shade to find it</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="enable">Enable</string>
+    <string name="disable">Disable</string>
+
+    <string name="setting_hold_title">Hold to unlock</string>
+    <string name="hold_seconds_int">%1$d s</string>
+    <string name="hold_seconds_float">%1$.1f s</string>
+    <string name="setting_shade_title">Allow notification shade</string>
+    <string name="setting_tile_title">Quick Settings tile</string>
+
+    <string name="add_tile">Add tile</string>
+    <string name="tile_added">Tile added</string>
     <string name="tile_add_unavailable">Open Quick Settings, tap edit, and drag Touch Lock in</string>
     <string name="tile_label">Touch Lock</string>
-    <string name="tile_subtitle_on">On · touch locked</string>
+    <string name="tile_subtitle_on">On</string>
     <string name="tile_subtitle_off">Off</string>
-    <string name="permission_title">Overlay permission needed</string>
-    <string name="permission_body">Android requires \"Display over other apps\" so Touch Lock can sit above YouTube and catch accidental touches.</string>
-    <string name="grant_permission">Allow overlay</string>
+
     <string name="permission_granted">Overlay permission granted</string>
-    <string name="lock_touch">Lock touch</string>
-    <string name="locked_status">Touch is locked</string>
-    <string name="ready_status">Ready to lock</string>
-    <string name="need_permission_status">Grant overlay permission first</string>
     <string name="notification_channel_name">Touch lock</string>
-    <string name="notification_channel_desc">Shows while the screen touch lock is active</string>
+    <string name="notification_channel_desc">Shows while touch lock is active</string>
     <string name="notification_title">Touch locked</string>
-    <string name="notification_text">Hold to unlock, use the tile, or tap Unlock</string>
+    <string name="notification_text">Hold to unlock, or tap Unlock</string>
     <string name="notification_unlock">Unlock</string>
     <string name="overlay_failed">Couldn\'t start touch lock. Check overlay permission and try again.</string>
 </resources>
-
