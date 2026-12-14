@@ -19,8 +19,8 @@ android {
         applicationId = "com.pocketlock.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.4.1"
+        versionCode = 10
+        versionName = "1.4.2"
     }
 
     signingConfigs {

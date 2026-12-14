@@ -61,6 +61,8 @@ class MainActivity : AppCompatActivity() {
         binding.shadeSwitch.isChecked = preferences.allowNotificationShade
         binding.shadeSwitch.setOnCheckedChangeListener { _, checked ->
             preferences.allowNotificationShade = checked
+            // Re-apply while locked so the toggle takes effect immediately.
+            LockOverlayService.reload(this)
         }
 
         binding.addTileButton.setOnClickListener { requestQuickSettingsTile() }

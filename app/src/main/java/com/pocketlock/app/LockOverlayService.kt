@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -22,7 +23,9 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -33,6 +36,7 @@ class LockOverlayService : Service() {
     private lateinit var preferences: AppPreferences
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
+    private var shadeBlockerView: View? = null
     private var unlockHalo: UnlockHaloView? = null
 
     private var holdDurationMs: Long = AppPreferences.DEFAULT_HOLD_SECONDS.toLong() * 1000L
@@ -67,6 +71,18 @@ class LockOverlayService : Service() {
             ACTION_UNLOCK -> {
                 unlock()
                 return START_NOT_STICKY
+            }
+            ACTION_RELOAD -> {
+                if (overlayView != null) {
+                    removeOverlay()
+                    if (!showOverlay()) {
+                        isRunning = false
+                        notifyStateChanged()
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
+                }
+                return START_STICKY
             }
             else -> {
                 if (overlayView == null) {
@@ -152,52 +168,54 @@ class LockOverlayService : Service() {
         return try {
             holdDurationMs = preferences.holdToUnlockMs.coerceAtLeast(500L)
             val allowShade = preferences.allowNotificationShade
+            val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+            windowManager = wm
+
+            val screen = screenBounds(wm)
+            val statusBar = statusBarHeightPx()
 
             val inflater = LayoutInflater.from(this)
             val view = inflater.inflate(R.layout.overlay_lock, null)
             unlockHalo = view.findViewById(R.id.unlockHalo)
+            view.setOnTouchListener(unlockTouchListener)
 
-            view.setOnTouchListener { _, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        beginHold(event.x, event.y)
-                        true
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        if (holding) positionHalo(event.x, event.y)
-                        true
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        cancelHold()
-                        true
-                    }
-                    else -> true
+            if (allowShade) {
+                // Leave the status-bar strip free so the shade can be pulled.
+                wm.addView(
+                    view,
+                    baseOverlayParams(
+                        width = screen.width(),
+                        height = screen.height() - statusBar,
+                        y = statusBar
+                    )
+                )
+            } else {
+                // Cover the entire display, including the status bar region.
+                wm.addView(
+                    view,
+                    baseOverlayParams(
+                        width = screen.width(),
+                        height = screen.height(),
+                        y = 0
+                    ).also { ignoreSystemInsets(it) }
+                )
+                // Extra top interceptor — status-bar swipes often bypass a normal overlay.
+                val blocker = FrameLayout(this).apply {
+                    setBackgroundColor(0x01000000)
+                    setOnTouchListener(unlockTouchListener)
                 }
+                val blockerHeight = statusBar + (72f * resources.displayMetrics.density).toInt()
+                wm.addView(
+                    blocker,
+                    baseOverlayParams(
+                        width = screen.width(),
+                        height = blockerHeight,
+                        y = 0
+                    ).also { ignoreSystemInsets(it) }
+                )
+                shadeBlockerView = blocker
             }
 
-            val statusBarHeight = if (allowShade) statusBarHeightPx() else 0
-            val layoutParams = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
-                PixelFormat.TRANSLUCENT
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                // Leave the status-bar strip free so the shade can be pulled when allowed.
-                y = statusBarHeight
-                if (statusBarHeight > 0) {
-                    height = resources.displayMetrics.heightPixels - statusBarHeight
-                }
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-
-            windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-            windowManager?.addView(view, layoutParams)
             overlayView = view
             true
         } catch (error: Exception) {
@@ -208,32 +226,104 @@ class LockOverlayService : Service() {
         }
     }
 
+    private val unlockTouchListener = View.OnTouchListener { _, event ->
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                beginHold(event.rawX, event.rawY)
+                true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (holding) positionHalo(event.rawX, event.rawY)
+                true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                cancelHold()
+                true
+            }
+            else -> true
+        }
+    }
+
+    private fun baseOverlayParams(width: Int, height: Int, y: Int): WindowManager.LayoutParams {
+        return WindowManager.LayoutParams(
+            width,
+            height,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            this.x = 0
+            this.y = y
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+    }
+
+    private fun ignoreSystemInsets(params: WindowManager.LayoutParams) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            params.fitInsetsTypes = 0
+            params.fitInsetsSides = 0
+            params.isFitInsetsIgnoringVisibility = true
+        }
+    }
+
+    private fun screenBounds(wm: WindowManager): Rect {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Rect(wm.maximumWindowMetrics.bounds)
+        } else {
+            @Suppress("DEPRECATION")
+            val metrics = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getRealMetrics(metrics)
+            Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+        }
+    }
+
     private fun statusBarHeightPx(): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val insets = windowManager
+                ?.maximumWindowMetrics
+                ?.windowInsets
+                ?.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars())
+            if (insets != null && insets.top > 0) return insets.top
+        }
         val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (resId > 0) resources.getDimensionPixelSize(resId) else {
+        return if (resId > 0) {
+            resources.getDimensionPixelSize(resId)
+        } else {
             (24f * resources.displayMetrics.density).toInt()
         }
     }
 
-    private fun beginHold(x: Float, y: Float) {
+    private fun beginHold(rawX: Float, rawY: Float) {
         holding = true
+        holdDurationMs = preferences.holdToUnlockMs.coerceAtLeast(500L)
         holdStartedAt = SystemClock.uptimeMillis()
         lastHapticBucket = -1
         unlockHalo?.progress = 0f
         unlockHalo?.visibility = View.VISIBLE
-        positionHalo(x, y)
+        positionHalo(rawX, rawY)
         vibrateClick()
         handler.removeCallbacks(progressTicker)
         handler.post(progressTicker)
     }
 
-    private fun positionHalo(x: Float, y: Float) {
+    private fun positionHalo(rawX: Float, rawY: Float) {
         val halo = unlockHalo ?: return
+        val overlay = overlayView ?: return
+        val location = IntArray(2)
+        overlay.getLocationOnScreen(location)
+        val localX = rawX - location[0]
+        val localY = rawY - location[1]
         val size = halo.layoutParams.width.takeIf { it > 0 }?.toFloat()
             ?: (168f * resources.displayMetrics.density)
         val lift = 56f * resources.displayMetrics.density
-        halo.translationX = x - size / 2f
-        halo.translationY = y - size / 2f - lift
+        halo.translationX = localX - size / 2f
+        halo.translationY = localY - size / 2f - lift
     }
 
     private fun cancelHold() {
@@ -268,7 +358,15 @@ class LockOverlayService : Service() {
                 // Already detached.
             }
         }
+        shadeBlockerView?.let { view ->
+            try {
+                windowManager?.removeView(view)
+            } catch (_: IllegalArgumentException) {
+                // Already detached.
+            }
+        }
         overlayView = null
+        shadeBlockerView = null
         unlockHalo = null
     }
 
@@ -304,6 +402,7 @@ class LockOverlayService : Service() {
     companion object {
         private const val TAG = "TouchLock"
         const val ACTION_UNLOCK = "com.pocketlock.app.action.UNLOCK"
+        const val ACTION_RELOAD = "com.pocketlock.app.action.RELOAD"
         const val ACTION_STATE_CHANGED = "com.pocketlock.app.action.STATE_CHANGED"
         private const val CHANNEL_ID = "touch_lock"
         private const val NOTIFICATION_ID = 42
@@ -320,6 +419,14 @@ class LockOverlayService : Service() {
         fun unlock(context: Context) {
             val intent = Intent(context, LockOverlayService::class.java).apply {
                 action = ACTION_UNLOCK
+            }
+            context.startService(intent)
+        }
+
+        fun reload(context: Context) {
+            if (!isRunning) return
+            val intent = Intent(context, LockOverlayService::class.java).apply {
+                action = ACTION_RELOAD
             }
             context.startService(intent)
         }
