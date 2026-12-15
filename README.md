@@ -22,11 +22,14 @@ Android utility that locks the touchscreen so media like YouTube can keep playin
 
 ## Privacy
 
-Touch Lock does not collect or transmit personal data. See [PRIVACY.md](./PRIVACY.md).
+Touch Lock does not collect or transmit personal data.
+
+- Policy: **[PRIVACY.md](./PRIVACY.md)**
+- Play Console privacy URL: `https://github.com/vatz88/touch-lock-app/blob/main/PRIVACY.md`
 
 ## Play Console
 
-See [PLAY_CONSOLE.md](./PLAY_CONSOLE.md) for declaration notes.
+See [PLAY_CONSOLE.md](./PLAY_CONSOLE.md) for Data safety / FGS declaration notes.
 
 ## Build
 

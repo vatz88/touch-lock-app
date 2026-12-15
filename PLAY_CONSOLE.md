@@ -11,8 +11,11 @@ Use this when publishing. The app no longer uses AccessibilityService.
 
 ### Data safety
 
-- No data collected / shared
-- Privacy policy URL: `https://github.com/vatz88/touch-lock-app/blob/main/PRIVACY.md`
+- Fill out the form in Play Console → App content → Data safety
+- Declare: **no data collected / shared**
+- Privacy policy URL (paste this):  
+  `https://github.com/vatz88/touch-lock-app/blob/main/PRIVACY.md`  
+  Source file: [PRIVACY.md](./PRIVACY.md)
 
 ### Foreground service (`specialUse`)
 

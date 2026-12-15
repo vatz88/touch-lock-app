@@ -1,39 +1,56 @@
-# Privacy Policy for Touch Lock
+# Privacy Policy — Touch Lock
 
-**Last updated:** December 15, 2026
+**Effective / last updated:** December 15, 2026  
+**App:** Touch Lock (`com.pocketlock.app`)  
+**Public URL (for Google Play):** https://github.com/vatz88/touch-lock-app/blob/main/PRIVACY.md
 
-Touch Lock (“the app”) is a local utility that blocks accidental touches while media plays.
+Touch Lock is a local Android utility that blocks accidental touches so media (for example YouTube) can keep playing in a pocket.
+
+## Summary for Google Play Data safety
+
+| Question | Answer |
+| --- | --- |
+| Does the app collect personal or sensitive user data? | **No** |
+| Does the app share user data with third parties? | **No** |
+| Does the app use data for advertising / analytics? | **No** |
+| Data encrypted in transit? | Not applicable (no network data collection) |
+| Users can request data deletion? | Not applicable (no account or cloud data) |
 
 ## Data we collect
 
 Touch Lock **does not collect, transmit, sell, or share** personal data.
 
 - No accounts or sign-in
-- No analytics or advertising SDKs
-- No internet permission and no network requests from the app
-- Preferences (hold duration, shade gap setting) stay in local SharedPreferences on your device
+- No analytics, crash, or advertising SDKs
+- No `INTERNET` permission and no network requests from the app
+- Preferences (hold duration, status-bar gap setting) stay only in local SharedPreferences on your device
 
-## Permissions
+## Permissions and why we use them
 
-| Permission | Why |
+| Permission | Purpose |
 | --- | --- |
-| Display over other apps (`SYSTEM_ALERT_WINDOW`) | Draw a transparent overlay that absorbs touches while media keeps playing |
+| Display over other apps (`SYSTEM_ALERT_WINDOW`) | Draw a transparent overlay that absorbs touches while media keeps playing underneath |
 | Foreground service (special use) | Keep the lock overlay active with a persistent notification you can unlock from |
 | Notifications | Show the “Touch locked” notification while the lock is on |
 | Vibrate | Short haptic feedback during hold-to-unlock |
 
 ## Overlay disclosure
 
-When enabled, Touch Lock places a full-screen overlay above other apps. The overlay exists only to block touches. It does **not** read the content of other apps, capture passwords, or record the screen.
+When you enable Touch Lock, the app places a full-screen overlay above other apps. That overlay exists **only** to block touches. It does **not**:
+
+- Read the content of other apps
+- Capture passwords or form input
+- Record the screen
+- Access your photos, contacts, location, or files
 
 ## Children’s privacy
 
-The app is not directed at children and does not knowingly collect children’s data.
+The app is not directed at children under 13 and does not knowingly collect children’s data.
 
-## Changes
+## Changes to this policy
 
-If this policy changes, we will update the date above in the public repository.
+If this policy changes, we will update the date at the top of this file in the public repository.
 
 ## Contact
 
-Open an issue on the project repository: [vatz88/touch-lock-app](https://github.com/vatz88/touch-lock-app)
+Questions or requests: open an issue at [vatz88/touch-lock-app](https://github.com/vatz88/touch-lock-app).
