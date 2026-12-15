@@ -28,6 +28,7 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import kotlin.math.ceil
 
 class LockOverlayService : Service() {
 
@@ -35,24 +36,36 @@ class LockOverlayService : Service() {
     private lateinit var preferences: AppPreferences
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
+    private var holdPanel: View? = null
     private var unlockHalo: UnlockHaloView? = null
 
     private var holdDurationMs: Long = AppPreferences.DEFAULT_HOLD_SECONDS.toLong() * 1000L
     private var holdStartedAt = 0L
     private var holding = false
     private var lastHapticBucket = -1
+    private var lastShownSecond = -1
 
     private val progressTicker = object : Runnable {
         override fun run() {
             if (!holding) return
             val elapsed = SystemClock.uptimeMillis() - holdStartedAt
+            val remainingMs = (holdDurationMs - elapsed).coerceAtLeast(0L)
             val fraction = (elapsed.toFloat() / holdDurationMs).coerceIn(0f, 1f)
+            val seconds = if (remainingMs == 0L) {
+                0
+            } else {
+                ceil(remainingMs / 1000.0).toInt().coerceAtLeast(1)
+            }
             unlockHalo?.progress = fraction
-            maybeHapticTick(fraction)
+            unlockHalo?.remainingSeconds = seconds
+            if (seconds != lastShownSecond && seconds > 0) {
+                lastShownSecond = seconds
+                maybeHapticTick(fraction)
+            }
             if (elapsed >= holdDurationMs) {
                 unlock()
             } else {
-                handler.postDelayed(this, 16L)
+                handler.postDelayed(this, 50L)
             }
         }
     }
@@ -179,6 +192,7 @@ class LockOverlayService : Service() {
 
             val inflater = LayoutInflater.from(this)
             val view = inflater.inflate(R.layout.overlay_lock, null)
+            holdPanel = view.findViewById(R.id.holdPanel)
             unlockHalo = view.findViewById(R.id.unlockHalo)
             view.setOnTouchListener(unlockTouchListener)
 
@@ -212,11 +226,7 @@ class LockOverlayService : Service() {
     private val unlockTouchListener = View.OnTouchListener { _, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                beginHold(event.rawX, event.rawY)
-                true
-            }
-            MotionEvent.ACTION_MOVE -> {
-                if (holding) positionHalo(event.rawX, event.rawY)
+                beginHold()
                 true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -282,39 +292,29 @@ class LockOverlayService : Service() {
         }
     }
 
-    private fun beginHold(rawX: Float, rawY: Float) {
+    private fun beginHold() {
         holding = true
         holdDurationMs = preferences.holdToUnlockMs.coerceAtLeast(500L)
         holdStartedAt = SystemClock.uptimeMillis()
         lastHapticBucket = -1
+        lastShownSecond = -1
+        val initialSeconds = ceil(holdDurationMs / 1000.0).toInt().coerceAtLeast(1)
         unlockHalo?.progress = 0f
-        unlockHalo?.visibility = View.VISIBLE
-        positionHalo(rawX, rawY)
+        unlockHalo?.remainingSeconds = initialSeconds
+        holdPanel?.visibility = View.VISIBLE
         vibrateClick()
         handler.removeCallbacks(progressTicker)
         handler.post(progressTicker)
-    }
-
-    private fun positionHalo(rawX: Float, rawY: Float) {
-        val halo = unlockHalo ?: return
-        val overlay = overlayView ?: return
-        val location = IntArray(2)
-        overlay.getLocationOnScreen(location)
-        val localX = rawX - location[0]
-        val localY = rawY - location[1]
-        val size = halo.layoutParams.width.takeIf { it > 0 }?.toFloat()
-            ?: (168f * resources.displayMetrics.density)
-        val lift = 56f * resources.displayMetrics.density
-        halo.translationX = localX - size / 2f
-        halo.translationY = localY - size / 2f - lift
     }
 
     private fun cancelHold() {
         holding = false
         handler.removeCallbacks(progressTicker)
         unlockHalo?.progress = 0f
-        unlockHalo?.visibility = View.INVISIBLE
+        unlockHalo?.remainingSeconds = 0
+        holdPanel?.visibility = View.GONE
         lastHapticBucket = -1
+        lastShownSecond = -1
     }
 
     private fun unlock() {
@@ -343,6 +343,7 @@ class LockOverlayService : Service() {
             }
         }
         overlayView = null
+        holdPanel = null
         unlockHalo = null
     }
 

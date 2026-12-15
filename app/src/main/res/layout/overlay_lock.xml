@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/overlayRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -7,9 +8,36 @@
     android:clickable="true"
     android:focusable="true">
 
-    <com.pocketlock.app.UnlockHaloView
-        android:id="@+id/unlockHalo"
-        android:layout_width="168dp"
-        android:layout_height="168dp"
-        android:visibility="invisible" />
+    <FrameLayout
+        android:id="@+id/holdPanel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <View
+            android:id="@+id/holdBackdrop"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#B314201C" />
+
+        <TextView
+            android:id="@+id/holdHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_marginTop="72dp"
+            android:gravity="center"
+            android:paddingHorizontal="28dp"
+            android:text="@string/hold_release_hint"
+            android:textColor="@color/white"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <com.pocketlock.app.UnlockHaloView
+            android:id="@+id/unlockHalo"
+            android:layout_width="200dp"
+            android:layout_height="200dp"
+            android:layout_gravity="center" />
+    </FrameLayout>
 </FrameLayout>

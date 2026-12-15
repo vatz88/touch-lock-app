@@ -4,7 +4,7 @@ Android utility that locks the touchscreen so media like YouTube can keep playin
 
 ## Download
 
-**[releases/TouchLock-1.5.0.apk](./releases/TouchLock-1.5.0.apk)**
+**[releases/TouchLock-1.5.1.apk](./releases/TouchLock-1.5.1.apk)**
 
 ## Use
 
