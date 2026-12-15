@@ -7,15 +7,8 @@
     <string name="setting_hold_title">Hold to unlock</string>
     <string name="hold_seconds_int">%1$d s</string>
     <string name="hold_seconds_float">%1$.1f s</string>
-    <string name="setting_shade_title">Allow notification shade</string>
-    <string name="shade_a11y_hint">Blocking the shade uses Accessibility (recommended).</string>
-    <string name="shade_a11y_ready">Accessibility is on — shade can be blocked.</string>
-    <string name="enable_accessibility">Enable Accessibility</string>
-    <string name="a11y_required_title">Accessibility needed</string>
-    <string name="a11y_required_body">To block the notification shade, turn on Touch Lock in Accessibility settings. Android does not allow apps to do this without it.</string>
-    <string name="a11y_open_settings">Open settings</string>
-    <string name="a11y_not_now">Not now</string>
-    <string name="accessibility_service_description">Lets Touch Lock dismiss the notification shade while touch is locked, when you turn that option off.</string>
+    <string name="setting_shade_title">Leave status bar gap</string>
+    <string name="shade_gap_hint">When on, leaves a gap so you can pull the notification shade. Android does not let third-party apps fully block the shade.</string>
     <string name="setting_tile_title">Quick Settings tile</string>
 
     <string name="add_tile">Add tile</string>
@@ -25,7 +18,12 @@
     <string name="tile_subtitle_on">On</string>
     <string name="tile_subtitle_off">Off</string>
 
+    <string name="overlay_disclosure_title">Display over other apps</string>
+    <string name="overlay_disclosure_body">Touch Lock needs permission to draw a transparent overlay above other apps. That overlay only blocks accidental touches so media can keep playing. It does not read other apps, capture passwords, or record your screen.\n\nNext, Android Settings will ask you to turn this on for Touch Lock.</string>
+    <string name="overlay_disclosure_continue">Continue to Settings</string>
+    <string name="overlay_disclosure_cancel">Not now</string>
     <string name="permission_granted">Overlay permission granted</string>
+
     <string name="notification_channel_name">Touch lock</string>
     <string name="notification_channel_desc">Shows while touch lock is active</string>
     <string name="notification_title">Touch locked</string>
@@ -33,4 +31,7 @@
     <string name="notification_unlock">Unlock</string>
     <string name="overlay_failed">Couldn\'t start touch lock. Check overlay permission and try again.</string>
     <string name="hold_release_hint">Keep holding to release the touch lock</string>
+
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_url">https://github.com/vatz88/touch-lock-app/blob/main/PRIVACY.md</string>
 </resources>

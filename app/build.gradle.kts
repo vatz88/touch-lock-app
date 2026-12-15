@@ -13,14 +13,14 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.pocketlock.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.pocketlock.app"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 12
-        versionName = "1.5.1"
+        targetSdk = 36
+        versionCode = 13
+        versionName = "1.6.0"
     }
 
     signingConfigs {

@@ -13,7 +13,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -32,24 +31,15 @@ class MainActivity : AppCompatActivity() {
 
     private val overlaySettingsLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            refreshUi()
+            refreshEnableButton()
             if (canDrawOverlays()) {
                 Toast.makeText(this, R.string.permission_granted, Toast.LENGTH_SHORT).show()
             }
         }
 
-    private val accessibilitySettingsLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            refreshUi()
-            TouchLockAccessibilityService.sync(this)
-            if (LockOverlayService.isRunning) {
-                LockOverlayService.reload(this)
-            }
-        }
-
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            refreshUi()
+            refreshEnableButton()
         }
     }
 
@@ -73,35 +63,26 @@ class MainActivity : AppCompatActivity() {
         binding.shadeSwitch.setOnCheckedChangeListener { _, checked ->
             preferences.allowNotificationShade = checked
             LockOverlayService.reload(this)
-            TouchLockAccessibilityService.sync(this)
-            refreshAccessibilityUi()
-            if (!checked && !AccessibilityHelper.isServiceEnabled(this)) {
-                promptAccessibility()
-            }
         }
 
-        binding.accessibilityButton.setOnClickListener { openAccessibilitySettings() }
         binding.addTileButton.setOnClickListener { requestQuickSettingsTile() }
+        binding.privacyButton.setOnClickListener { openPrivacyPolicy() }
         binding.enableButton.setOnClickListener { onEnablePressed() }
 
         maybeRequestNotificationPermission()
-        refreshUi()
+        refreshEnableButton()
     }
 
     override fun onStart() {
         super.onStart()
-        val filter = IntentFilter().apply {
-            addAction(LockOverlayService.ACTION_STATE_CHANGED)
-            addAction(TouchLockAccessibilityService.ACTION_A11Y_CHANGED)
-        }
+        val filter = IntentFilter(LockOverlayService.ACTION_STATE_CHANGED)
         ContextCompat.registerReceiver(
             this,
             stateReceiver,
             filter,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
-        refreshUi()
-        TouchLockAccessibilityService.sync(this)
+        refreshEnableButton()
     }
 
     override fun onStop() {
@@ -119,41 +100,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun onEnablePressed() {
         if (!canDrawOverlays()) {
-            openOverlaySettings()
+            promptOverlayDisclosure()
             return
         }
         if (LockOverlayService.isRunning) {
             LockOverlayService.unlock(this)
         } else {
-            if (!preferences.allowNotificationShade &&
-                !AccessibilityHelper.isServiceEnabled(this)
-            ) {
-                promptAccessibility()
-                return
-            }
             LockOverlayService.start(this)
             binding.root.postDelayed({ moveTaskToBack(true) }, 250L)
         }
-        refreshUi()
+        refreshEnableButton()
     }
 
-    private fun promptAccessibility() {
+    private fun promptOverlayDisclosure() {
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.a11y_required_title)
-            .setMessage(R.string.a11y_required_body)
-            .setPositiveButton(R.string.a11y_open_settings) { _, _ ->
-                openAccessibilitySettings()
+            .setTitle(R.string.overlay_disclosure_title)
+            .setMessage(R.string.overlay_disclosure_body)
+            .setPositiveButton(R.string.overlay_disclosure_continue) { _, _ ->
+                openOverlaySettings()
             }
-            .setNegativeButton(R.string.a11y_not_now, null)
+            .setNegativeButton(R.string.overlay_disclosure_cancel, null)
             .show()
-    }
-
-    private fun openAccessibilitySettings() {
-        try {
-            accessibilitySettingsLauncher.launch(AccessibilityHelper.openServiceSettingsIntent())
-        } catch (_: Exception) {
-            accessibilitySettingsLauncher.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
     }
 
     private fun requestQuickSettingsTile() {
@@ -196,6 +163,12 @@ class MainActivity : AppCompatActivity() {
         overlaySettingsLauncher.launch(intent)
     }
 
+    private fun openPrivacyPolicy() {
+        startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url)))
+        )
+    }
+
     private fun maybeRequestNotificationPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val granted = ContextCompat.checkSelfPermission(
@@ -207,11 +180,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun refreshUi() {
-        refreshEnableButton()
-        refreshAccessibilityUi()
-    }
-
     private fun refreshEnableButton() {
         val locked = LockOverlayService.isRunning
         binding.enableButton.text = if (locked) {
@@ -220,16 +188,6 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.enable)
         }
         binding.enableButton.alpha = if (canDrawOverlays() || locked) 1f else 0.7f
-    }
-
-    private fun refreshAccessibilityUi() {
-        val a11yOn = AccessibilityHelper.isServiceEnabled(this)
-        val shadeAllowed = preferences.allowNotificationShade
-        binding.shadeHint.text = when {
-            a11yOn && !shadeAllowed -> getString(R.string.shade_a11y_ready)
-            else -> getString(R.string.shade_a11y_hint)
-        }
-        binding.accessibilityButton.visibility = if (a11yOn) View.GONE else View.VISIBLE
     }
 
     private fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(this)

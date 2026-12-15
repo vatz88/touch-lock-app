@@ -113,25 +113,12 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="@string/shade_a11y_hint"
+        android:text="@string/shade_gap_hint"
         android:textColor="@color/ink_soft"
         android:textSize="13sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/shadeRow" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/accessibilityButton"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="@string/enable_accessibility"
-        android:textAllCaps="false"
-        android:visibility="gone"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/shadeHint"
-        tools:visibility="visible" />
 
     <View
         android:id="@+id/divider2"
@@ -141,7 +128,7 @@
         android:background="@color/fog_muted"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/accessibilityButton" />
+        app:layout_constraintTop_toBottomOf="@id/shadeHint" />
 
     <TextView
         android:id="@+id/tileTitle"
@@ -167,6 +154,18 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tileTitle" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/privacyButton"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="@string/privacy_policy"
+        android:textAllCaps="false"
+        app:layout_constraintBottom_toTopOf="@id/enableButton"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/enableButton"

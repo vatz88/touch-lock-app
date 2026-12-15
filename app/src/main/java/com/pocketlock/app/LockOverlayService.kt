@@ -88,12 +88,9 @@ class LockOverlayService : Service() {
                     removeOverlay()
                     if (!showOverlay()) {
                         isRunning = false
-                        TouchLockAccessibilityService.sync(this)
                         notifyStateChanged()
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
-                    } else {
-                        TouchLockAccessibilityService.sync(this)
                     }
                 }
                 return START_STICKY
@@ -103,7 +100,6 @@ class LockOverlayService : Service() {
                     startAsForeground()
                     if (showOverlay()) {
                         isRunning = true
-                        TouchLockAccessibilityService.sync(this)
                         notifyStateChanged()
                     } else {
                         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -118,7 +114,6 @@ class LockOverlayService : Service() {
     override fun onDestroy() {
         removeOverlay()
         isRunning = false
-        TouchLockAccessibilityService.sync(this)
         notifyStateChanged()
         super.onDestroy()
     }
@@ -196,8 +191,8 @@ class LockOverlayService : Service() {
             unlockHalo = view.findViewById(R.id.unlockHalo)
             view.setOnTouchListener(unlockTouchListener)
 
-            // Touch blocking uses a normal overlay. Shade blocking is handled by the
-            // Accessibility service (overlays cannot reliably stop the shade alone).
+            // Leave a status-bar gap when allowShade is true so the shade can be pulled.
+            // Third-party apps cannot fully block the shade without Accessibility (not used).
             val params = if (allowShade) {
                 baseOverlayParams(
                     width = screen.width(),
@@ -322,7 +317,6 @@ class LockOverlayService : Service() {
         vibrateUnlock()
         removeOverlay()
         isRunning = false
-        TouchLockAccessibilityService.sync(this)
         notifyStateChanged()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

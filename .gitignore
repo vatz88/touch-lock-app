@@ -11,7 +11,6 @@
 .externalNativeBuild/
 .cxx/
 *.ap_
-*.aab
 *.dex
 *.class
 bin/
@@ -21,6 +20,8 @@ out/
 *.log
 .kotlin/
 
-# Ignore built APKs everywhere except the published release binary
+# Ignore built artifacts everywhere except published release binaries
 *.apk
+*.aab
 !releases/*.apk
+!releases/*.aab

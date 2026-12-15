@@ -14,7 +14,10 @@ class AppPreferences(context: Context) {
     val holdToUnlockMs: Long
         get() = (holdToUnlockSeconds * 1000f).toLong()
 
-    /** When true, notification shade can be pulled down while locked. Default true. */
+    /**
+     * When true, the overlay leaves a status-bar gap so the shade can be pulled.
+     * Default true. Android does not allow third-party apps to fully block the shade.
+     */
     var allowNotificationShade: Boolean
         get() = prefs.getBoolean(KEY_ALLOW_SHADE, true)
         set(value) = prefs.edit().putBoolean(KEY_ALLOW_SHADE, value).apply()
